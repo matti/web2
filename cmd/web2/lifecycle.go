@@ -29,6 +29,33 @@ func ensureContainer(o Owner) string {
 	return ctr
 }
 
+var tlsEnvVars = []string{
+	"SSL_CERT_FILE", "SSL_CERT_DIR", "GIT_SSL_CAINFO",
+	"NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE",
+}
+
+// localCADir holds the CA certificates an admin added to the host, such as a
+// TLS-intercepting proxy's root CA. entrypoint.sh imports them for Chromium.
+var localCADir = "/usr/local/share/ca-certificates"
+
+// tlsRunArgs forwards the host's TLS variables and mounts its cert directories,
+// so a TLS-intercepting proxy's root CA in the host trust store also works in
+// the container.
+func tlsRunArgs() []string {
+	var args []string
+	for _, k := range tlsEnvVars {
+		if v := os.Getenv(k); v != "" {
+			args = append(args, "-e", k+"="+v)
+		}
+	}
+	for _, dir := range []string{os.Getenv("SSL_CERT_DIR"), localCADir} {
+		if fileExists(dir) {
+			args = append(args, "-v", dir+":"+dir+":ro")
+		}
+	}
+	return args
+}
+
 func startContainer(o Owner, ctr string) {
 	// Build image if needed
 	if !imageExists(image) {
@@ -58,6 +85,7 @@ func startContainer(o Owner, ctr string) {
 		"-e", fmt.Sprintf("WEB_IDLE_TIMEOUT=%d", envInt("WEB2_IDLE_TIMEOUT", 300)),
 		"-e", fmt.Sprintf("WEB_TTL=%d", envInt("WEB2_TTL", 14400)),
 	}
+	runArgs = append(runArgs, tlsRunArgs()...)
 	// Liveness hint for the reaper (proc kind is reaped on pid+starttime
 	// mismatch; other kinds rely on idle/TTL).
 	if o.PID != 0 {
@@ -189,9 +217,20 @@ func buildImage() error {
 	return dockerBuild(dir+"/docker/Dockerfile", dir)
 }
 
+// dockerBuildArgs hands the host's local CA certificates to the build as the
+// "hostca" context, so downloads in the Dockerfile work behind a
+// TLS-intercepting proxy.
+func dockerBuildArgs(dockerfile, context string) []string {
+	args := []string{"build", "-t", image, "-f", dockerfile}
+	if fileExists(localCADir) {
+		args = append(args, "--build-context", "hostca="+localCADir)
+	}
+	return append(args, context)
+}
+
 func dockerBuild(dockerfile, context string) error {
 	os.Setenv("DOCKER_BUILDKIT", "1")
-	return dockerRun("build", "-t", image, "-f", dockerfile, context)
+	return dockerRun(dockerBuildArgs(dockerfile, context)...)
 }
 
 func parentDir(path string) string {

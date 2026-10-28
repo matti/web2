@@ -96,6 +96,13 @@ Host env variables:
   5. Value must be a non-negative integer. The host maps this to
   `WEB_LOCK_WAIT` for in-container consumption.
 - `WEB2_NO_REBUILD=1` disables dev-mode Go rebuilds.
+- `SSL_CERT_FILE`, `SSL_CERT_DIR`, `GIT_SSL_CAINFO`, `NODE_EXTRA_CA_CERTS`,
+  `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE` are forwarded into the container
+  when a browser starts, and the `SSL_CERT_DIR` directory and the host's
+  `/usr/local/share/ca-certificates` are mounted read-only. `entrypoint.sh`
+  imports the `*.crt` files from the second directory into Chromium's NSS
+  database, because Chromium ignores `SSL_CERT_FILE`. This lets the browser
+  trust a TLS-intercepting proxy's root CA. Certificate errors stay enabled.
 - `WEB2_MIN_FREE_MB=<mb>` is the free memory required in the Docker VM before
   another browser starts (default 1024; `0` disables the check). Capacity is
   memory-based, never a count of containers: the VM's memory is shared with

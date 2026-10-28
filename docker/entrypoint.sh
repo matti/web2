@@ -53,6 +53,19 @@ cat > "$CHROME_DATA/Default/Preferences" << 'EOF'
 {"browser":{"check_default_browser":false},"profile":{"exit_type":"Normal","exited_cleanly":true,"password_manager_enabled":false},"credentials_enable_service":false,"credentials_enable_autosign_in":false}
 EOF
 
+# Chromium on Linux trusts the NSS database, not SSL_CERT_FILE. Import the
+# host's locally added CA certificates (mounted by the host binary), such as a
+# TLS-intercepting proxy's root CA. Certificate errors stay enabled.
+NSS_DB="sql:$HOME/.pki/nssdb"
+if compgen -G "/usr/local/share/ca-certificates/*.crt" >/dev/null; then
+  mkdir -p "$HOME/.pki/nssdb"
+  certutil -d "$NSS_DB" -N --empty-password 2>/dev/null || true
+  for crt in /usr/local/share/ca-certificates/*.crt; do
+    certutil -d "$NSS_DB" -A -t "C,," -n "$(basename "$crt")" -i "$crt" \
+      || echo "warning: could not import $crt" >&2
+  done
+fi
+
 # Launch Chromium with remote debugging on localhost only
 #
 # Stealth flags:

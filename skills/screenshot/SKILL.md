@@ -8,6 +8,9 @@ argument-hint: <url> [--output file.png] [--full-page]
 Take a PNG screenshot of a web page. Your browser starts automatically — no
 setup needed.
 
+Before any `web2` command, export the TLS variables listed in the `web2-go`
+skill under "TLS certificates", in the same shell command.
+
 ```bash
 web2 go <url>
 web2 page screenshot --output <file>

@@ -8,6 +8,9 @@ argument-hint: <url> [--depth N] [--limit N] [--merge] [--output path]
 Crawl a website starting from a URL, extracting each page as clean markdown.
 Your browser starts automatically — no setup needed.
 
+Before any `web2` command, export the TLS variables listed in the `web2-go`
+skill under "TLS certificates", in the same shell command.
+
 ```bash
 web2 go <url>
 web2 crawl $ARGUMENTS

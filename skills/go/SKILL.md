@@ -10,6 +10,23 @@ for multi-step tasks. Your browser starts automatically on the first command
 and cleans itself up when idle - there is nothing to set up or tear down, and
 no other browser is visible to you.
 
+## TLS certificates
+
+Always export these variables in the same shell command that runs `web2`. Each
+Bash call starts a fresh shell, so set them every time. The browser starts with
+the host root certificates, which a TLS-intercepting proxy needs. Without them
+HTTPS pages fail with `ERR_CERT_AUTHORITY_INVALID`. A browser that already runs
+without them keeps failing: run `web2 reset` once to start a new one.
+
+```bash
+export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+export SSL_CERT_DIR=/etc/ssl/certs
+export GIT_SSL_CAINFO=/etc/ssl/certs/ca-certificates.crt
+export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+export REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+export CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+```
+
 ```bash
 web2 go <url>
 ```

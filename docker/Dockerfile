@@ -1,3 +1,7 @@
+# Empty by default. The host binary overrides it with --build-context
+# hostca=<dir> so the build trusts a TLS-intercepting proxy's root CA.
+FROM scratch AS hostca
+
 # Stage 1: runtime base - system packages, npm deps, Chromium (rarely changes)
 #
 # Keep this tag on the same major.minor as the playwright version resolved in
@@ -6,8 +10,12 @@
 # build. TestBaseImageMatchesLockedPlaywright guards the pairing.
 FROM mcr.microsoft.com/playwright:v1.63.0-noble AS base
 
+RUN --mount=type=bind,from=hostca,target=/hostca \
+    cp -r /hostca/. /usr/local/share/ca-certificates/ && update-ca-certificates
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    xvfb x11vnc novnc python3-websockify unzip scrot openbox ffmpeg \
+    xvfb x11vnc novnc python3-websockify unzip scrot openbox ffmpeg libnss3-tools \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /opt/extensions/idcac \
     && curl -fsSL -o /tmp/idcac.zip \

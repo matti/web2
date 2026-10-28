@@ -8,6 +8,9 @@ argument-hint: <url> [--output file.md]
 Extract clean readable text from a web page using Readability. Your browser
 starts automatically — no setup needed.
 
+Before any `web2` command, export the TLS variables listed in the `web2-go`
+skill under "TLS certificates", in the same shell command.
+
 ```bash
 web2 extract reader <url> --output <file>
 ```
